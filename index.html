@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>데일리 운동 기록 시스템</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .view { display: none; }
+        .view.active { display: block; }
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <div id="login-view" class="view active min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-sm">
+            <h1 class="text-2xl font-bold text-slate-800 mb-6 text-center">로그인</h1>
+            <input type="text" id="username" placeholder="아이디" class="w-full p-3 mb-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="password" id="password" placeholder="비밀번호" class="w-full p-3 mb-6 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="login()" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">로그인</button>
+            <p id="login-error" class="text-red-500 text-sm mt-4 hidden text-center">아이디 또는 비밀번호가 틀렸습니다.</p>
+        </div>
+    </div>
+
+    <div id="dashboard-view" class="view p-4 max-w-2xl mx-auto">
+        <header class="flex justify-between items-center mb-6">
+            <h1 class="text-xl font-bold text-slate-800">운동 기록 대시보드</h1>
+            <button onclick="logout()" class="text-sm text-slate-500 hover:text-slate-800">로그아웃</button>
+        </header>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm mb-6">
+            <h2 class="text-lg font-semibold mb-4">오늘의 운동 추가</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <select id="exercise-type" class="p-3 border rounded-lg bg-white">
+                    <option value="팔굽혀펴기">팔굽혀펴기 (50회)</option>
+                    <option value="계단오르기">계단오르기</option>
+                    <option value="러닝">러닝 (5km)</option>
+                    <option value="스쿼트">스쿼트 (50회)</option>
+                </select>
+                <input type="number" id="exercise-amount" placeholder="수량/횟수" class="p-3 border rounded-lg">
+            </div>
+            <button onclick="addWorkout()" class="w-full mt-4 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition">기록하기</button>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold">월간 기록</h2>
+                <select id="month-selector" onchange="renderStats()" class="border rounded-lg p-2 text-sm">
+                    <!-- Options populated by JS -->
+                </select>
+            </div>
+            <div id="logs-container" class="space-y-3">
+                <!-- Log entries injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let logs = JSON.parse(localStorage.getItem('workout_logs')) || [];
+
+        function login() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            if (user === 'user' && pass === 'userpass') {
+                document.getElementById('login-view').classList.remove('active');
+                document.getElementById('dashboard-view').classList.add('active');
+                initApp();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        function initApp() {
+            const selector = document.getElementById('month-selector');
+            const months = ['2026-06', '2026-05', '2026-04']; // 예시용
+            months.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m; opt.textContent = m;
+                selector.appendChild(opt);
+            });
+            renderStats();
+        }
+
+        function addWorkout() {
+            const type = document.getElementById('exercise-type').value;
+            const amount = document.getElementById('exercise-amount').value || '1';
+            const log = { date: new Date().toISOString().split('T')[0], type, amount };
+            logs.push(log);
+            localStorage.setItem('workout_logs', JSON.stringify(logs));
+            renderStats();
+        }
+
+        function renderStats() {
+            const container = document.getElementById('logs-container');
+            const month = document.getElementById('month-selector').value;
+            container.innerHTML = '';
+            
+            const filtered = logs.filter(l => l.date.startsWith(month));
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center py-4">기록이 없습니다.</p>';
+                return;
+            }
+
+            filtered.forEach(log => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-3 border-b';
+                div.innerHTML = `<span>${log.date} - ${log.type}</span><span class="font-bold">${log.amount}회/km</span>`;
+                container.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
